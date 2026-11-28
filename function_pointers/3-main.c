@@ -16,7 +16,7 @@ int main(int argc, char *argv[])
 
 	if (argc != 4)
 	{
-		printf("Error\\n");
+		printf("Error\n");
 		exit(98);
 	}
 
@@ -26,16 +26,16 @@ int main(int argc, char *argv[])
 
 	if (func == NULL || argv[2][1] != '\0')
 	{
-		printf("Error\\n");
+		printf("Error\n");
 		exit(99);
 	}
 
 	if ((func == op_div || func == op_mod) && num2 == 0)
 	{
-		printf("Error\\n");
+		printf("Error\n");
 		exit(100);
 	}
 
-	printf("%d\\n", func(num1, num2));
+	printf("%d\n", func(num1, num2));
 	return (0);
 }
