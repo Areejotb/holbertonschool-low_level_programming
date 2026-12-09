@@ -1,3 +1,3 @@
-# Holberton School - Low-Level Programming
+# Hash Tables
 
-This repository contains low-level programming tasks and data structures implemented in C (`-std=gnu89`) following Betty style guidelines.
+This directory contains hash table data structure implementations in C (`-std=gnu89`) compliant with Betty style.
