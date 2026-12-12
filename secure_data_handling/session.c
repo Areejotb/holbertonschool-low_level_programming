@@ -13,9 +13,7 @@ static unsigned char *dup_bytes(const unsigned char *src, size_t len)
 {
 	unsigned char *buf;
 
-	if (len == 0)
-		return (NULL);
-	if (src == NULL)
+	if (len == 0 || src == NULL)
 		return (NULL);
 	buf = malloc(len);
 	if (buf == NULL)
@@ -54,13 +52,12 @@ static char *dup_cstr(const char *src)
  *
  * Return: pointer to new session_t, or NULL on failure
  */
-session_t *session_create(const char *id, unsigned int uid, const unsigned char *data, size_t data_len)
+session_t *session_create(const char *id, unsigned int uid,
+	const unsigned char *data, size_t data_len)
 {
 	session_t *s;
 
-	if (id == NULL)
-		return (NULL);
-	if (data_len > 0 && data == NULL)
+	if (id == NULL || (data_len > 0 && data == NULL))
 		return (NULL);
 	s = malloc(sizeof(*s));
 	if (s == NULL)
@@ -96,13 +93,12 @@ session_t *session_create(const char *id, unsigned int uid, const unsigned char 
  *
  * Return: 1 on success, 0 on invalid input or allocation failure
  */
-int session_set_data(session_t *s, const unsigned char *data, size_t data_len)
+int session_set_data(session_t *s, const unsigned char *data,
+	size_t data_len)
 {
 	unsigned char *new_buf = NULL;
 
-	if (s == NULL)
-		return (0);
-	if (data_len > 0 && data == NULL)
+	if (s == NULL || (data_len > 0 && data == NULL))
 		return (0);
 	if (data_len > 0)
 	{

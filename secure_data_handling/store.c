@@ -13,24 +13,6 @@ void store_init(store_t *st)
 }
 
 /**
- * node_create - allocates a list node wrapping a session
- * @s: session pointer
- *
- * Return: pointer to new node_t, or NULL on failure
- */
-static node_t *node_create(session_t *s)
-{
-	node_t *n;
-
-	n = malloc(sizeof(*n));
-	if (n == NULL)
-		return (NULL);
-	n->sess = s;
-	n->next = NULL;
-	return (n);
-}
-
-/**
  * store_add - inserts a session with unique id into store
  * @st: store pointer
  * @s: session pointer
@@ -51,9 +33,10 @@ int store_add(store_t *st, session_t *s)
 			return (0);
 		cur = cur->next;
 	}
-	n = node_create(s);
+	n = malloc(sizeof(*n));
 	if (n == NULL)
 		return (0);
+	n->sess = s;
 	n->next = st->head;
 	st->head = n;
 	return (1);
@@ -81,4 +64,63 @@ session_t *store_get(store_t *st, const char *id)
 		cur = cur->next;
 	}
 	return (NULL);
+}
+
+/**
+ * store_delete - removes a session by id and optionally transfers ownership
+ * @st: store pointer
+ * @id: session id string
+ * @out: optional output pointer receiving removed session ownership
+ *
+ * Return: 1 if found and removed, 0 otherwise
+ */
+int store_delete(store_t *st, const char *id, session_t **out)
+{
+	node_t *cur, *prev;
+
+	if (st == NULL || id == NULL)
+		return (0);
+	prev = NULL;
+	cur = st->head;
+	while (cur != NULL)
+	{
+		if (cur->sess != NULL && cur->sess->id != NULL &&
+		    strcmp(cur->sess->id, id) == 0)
+		{
+			if (prev != NULL)
+				prev->next = cur->next;
+			else
+				st->head = cur->next;
+			if (out != NULL)
+				*out = cur->sess;
+			else
+				session_destroy(cur->sess);
+			free(cur);
+			return (1);
+		}
+		prev = cur;
+		cur = cur->next;
+	}
+	return (0);
+}
+
+/**
+ * store_destroy - frees all nodes and sessions in store
+ * @st: store pointer
+ */
+void store_destroy(store_t *st)
+{
+	node_t *cur, *next;
+
+	if (st == NULL)
+		return;
+	cur = st->head;
+	while (cur != NULL)
+	{
+		next = cur->next;
+		session_destroy(cur->sess);
+		free(cur);
+		cur = next;
+	}
+	st->head = NULL;
 }
