@@ -28,8 +28,8 @@ int store_add(store_t *st, session_t *s)
 	cur = st->head;
 	while (cur != NULL)
 	{
-		if (cur->sess != NULL && cur->sess->id != NULL &&
-		    strcmp(cur->sess->id, s->id) == 0)
+		if (cur->sess == s || (cur->sess != NULL &&
+			cur->sess->id != NULL && strcmp(cur->sess->id, s->id) == 0))
 			return (0);
 		cur = cur->next;
 	}
