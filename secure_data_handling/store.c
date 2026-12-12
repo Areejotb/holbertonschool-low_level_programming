@@ -3,112 +3,82 @@
 #include <string.h>
 
 /**
- * find_index - finds index of session by id
+ * store_init - initializes a session store
  * @st: store pointer
- * @id: session id
- *
- * Return: index if found, or st->count if not found
  */
-static size_t find_index(const store_t *st, const char *id)
+void store_init(store_t *st)
 {
-	size_t i;
-
-	if (st == NULL || st->items == NULL || id == NULL)
-		return (0);
-	for (i = 0; i < st->count; i++)
-	{
-		if (st->items[i] != NULL && strcmp(st->items[i]->id, id) == 0)
-			return (i);
-	}
-	return (st->count);
+	if (st != NULL)
+		st->head = NULL;
 }
 
 /**
- * store_grow - expands store capacity when full
- * @st: store pointer
+ * node_create - allocates a list node wrapping a session
+ * @s: session pointer
  *
- * Return: 1 on success, 0 on failure
+ * Return: pointer to new node_t, or NULL on failure
  */
-static int store_grow(store_t *st)
+static node_t *node_create(session_t *s)
 {
-	size_t new_cap;
-	session_t **new_items;
+	node_t *n;
 
-	new_cap = (st->capacity == 0) ? 4 : st->capacity * 2;
-	new_items = realloc(st->items, sizeof(session_t *) * new_cap);
-	if (new_items == NULL)
+	n = malloc(sizeof(*n));
+	if (n == NULL)
+		return (NULL);
+	n->sess = s;
+	n->next = NULL;
+	return (n);
+}
+
+/**
+ * store_add - inserts a session with unique id into store
+ * @st: store pointer
+ * @s: session pointer
+ *
+ * Return: 1 on success, 0 on failure or duplicate id
+ */
+int store_add(store_t *st, session_t *s)
+{
+	node_t *n, *cur;
+
+	if (st == NULL || s == NULL || s->id == NULL)
 		return (0);
-	st->items = new_items;
-	st->capacity = new_cap;
+	cur = st->head;
+	while (cur != NULL)
+	{
+		if (cur->sess != NULL && cur->sess->id != NULL &&
+		    strcmp(cur->sess->id, s->id) == 0)
+			return (0);
+		cur = cur->next;
+	}
+	n = node_create(s);
+	if (n == NULL)
+		return (0);
+	n->next = st->head;
+	st->head = n;
 	return (1);
 }
 
 /**
- * store_create - creates a session store
- * @initial_capacity: initial slot capacity
- *
- * Return: pointer to store_t, or NULL on failure
- */
-store_t *store_create(size_t initial_capacity)
-{
-	store_t *st;
-	size_t cap = (initial_capacity == 0) ? 4 : initial_capacity;
-
-	st = malloc(sizeof(store_t));
-	if (st == NULL)
-		return (NULL);
-	st->items = calloc(cap, sizeof(session_t *));
-	if (st->items == NULL)
-	{
-		free(st);
-		return (NULL);
-	}
-	st->count = 0;
-	st->capacity = cap;
-	return (st);
-}
-
-/**
- * store_insert - inserts a new unique session into store
+ * store_get - finds a session by id
  * @st: store pointer
- * @id: session id
- * @data: initial payload
+ * @id: session id string
  *
- * Return: 1 on success, 0 on duplicate/invalid/failure
+ * Return: matching session_t pointer, or NULL if not found
  */
-int store_insert(store_t *st, const char *id, const char *data)
+session_t *store_get(store_t *st, const char *id)
 {
-	session_t *s;
-
-	if (st == NULL || id == NULL || *id == '\0')
-		return (0);
-	if (find_index(st, id) < st->count)
-		return (0);
-	if (st->count >= st->capacity && !store_grow(st))
-		return (0);
-	s = session_create(id, data);
-	if (s == NULL)
-		return (0);
-	st->items[st->count] = s;
-	st->count += 1;
-	return (1);
-}
-
-/**
- * store_get - retrieves session pointer by id
- * @st: store pointer
- * @id: session id
- *
- * Return: const pointer to session_t, or NULL if missing
- */
-const session_t *store_get(const store_t *st, const char *id)
-{
-	size_t idx;
+	node_t *cur;
 
 	if (st == NULL || id == NULL)
 		return (NULL);
-	idx = find_index(st, id);
-	if (idx < st->count)
-		return (st->items[idx]);
+	cur = st->head;
+	while (cur != NULL)
+	{
+		if (cur->sess != NULL && cur->sess->id != NULL &&
+		    strcmp(cur->sess->id, id) == 0)
+			return (cur->sess);
+		cur = cur->next;
+	}
 	return (NULL);
 }

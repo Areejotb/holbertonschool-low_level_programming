@@ -3,85 +3,60 @@
 #include <string.h>
 
 /**
- * store_update - updates payload of an existing session
+ * store_delete - removes a session by id and optionally transfers ownership
  * @st: store pointer
- * @id: session id
- * @data: new payload
+ * @id: session id string
+ * @out: optional output pointer receiving removed session ownership
  *
- * Return: 1 on success, 0 if not found or on failure
+ * Return: 1 if found and removed, 0 otherwise
  */
-int store_update(store_t *st, const char *id, const char *data)
+int store_delete(store_t *st, const char *id, session_t **out)
 {
-	size_t i;
+	node_t *cur, *prev;
 
-	if (st == NULL || st->items == NULL || id == NULL)
+	if (st == NULL || id == NULL)
 		return (0);
-	for (i = 0; i < st->count; i++)
+	prev = NULL;
+	cur = st->head;
+	while (cur != NULL)
 	{
-		if (st->items[i] != NULL && strcmp(st->items[i]->id, id) == 0)
-			return (session_set_data(st->items[i], data));
+		if (cur->sess != NULL && cur->sess->id != NULL &&
+		    strcmp(cur->sess->id, id) == 0)
+		{
+			if (prev != NULL)
+				prev->next = cur->next;
+			else
+				st->head = cur->next;
+			if (out != NULL)
+				*out = cur->sess;
+			else
+				session_destroy(cur->sess);
+			free(cur);
+			return (1);
+		}
+		prev = cur;
+		cur = cur->next;
 	}
 	return (0);
 }
 
 /**
- * store_delete - removes and frees a session by id
- * @st: store pointer
- * @id: session id
- *
- * Return: 1 if deleted, 0 if missing or invalid
- */
-int store_delete(store_t *st, const char *id)
-{
-	size_t idx = st ? st->count : 0, i;
-
-	if (st == NULL || st->items == NULL || id == NULL)
-		return (0);
-	for (i = 0; i < st->count; i++)
-	{
-		if (st->items[i] != NULL && strcmp(st->items[i]->id, id) == 0)
-		{
-			idx = i;
-			break;
-		}
-	}
-	if (idx >= st->count)
-		return (0);
-	session_destroy(st->items[idx]);
-	for (i = idx; i + 1 < st->count; i++)
-		st->items[i] = st->items[i + 1];
-	st->count -= 1;
-	st->items[st->count] = NULL;
-	return (1);
-}
-
-/**
- * store_clear - destroys all sessions while keeping store reusable
- * @st: store pointer
- */
-void store_clear(store_t *st)
-{
-	size_t i;
-
-	if (st == NULL || st->items == NULL)
-		return;
-	for (i = 0; i < st->count; i++)
-	{
-		session_destroy(st->items[i]);
-		st->items[i] = NULL;
-	}
-	st->count = 0;
-}
-
-/**
- * store_destroy - frees all sessions and store structure
+ * store_destroy - frees all nodes and sessions in store
  * @st: store pointer
  */
 void store_destroy(store_t *st)
 {
+	node_t *cur, *next;
+
 	if (st == NULL)
 		return;
-	store_clear(st);
-	free(st->items);
-	free(st);
+	cur = st->head;
+	while (cur != NULL)
+	{
+		next = cur->next;
+		session_destroy(cur->sess);
+		free(cur);
+		cur = next;
+	}
+	st->head = NULL;
 }
