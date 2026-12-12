@@ -30,7 +30,10 @@ int store_add(store_t *st, session_t *s)
 	{
 		if (cur->sess == s || (cur->sess != NULL &&
 			cur->sess->id != NULL && strcmp(cur->sess->id, s->id) == 0))
+		{
+			session_destroy(s);
 			return (0);
+		}
 		cur = cur->next;
 	}
 	n = malloc(sizeof(*n));
